@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#123b52">
+<title>أعوان وقاية استعجالات</title>
+<style>
+:root{--navy:#123b52;--blue:#176b87;--light:#eef4f7;--green:#16845b;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:#19313d;font-family:Arial,Tahoma,sans-serif}
+header{background:var(--navy);color:white;padding:18px;text-align:center}header h2{margin:0 0 6px}
+nav{display:flex;gap:5px;overflow-x:auto;background:#0d2d40;padding:8px;position:sticky;top:0;z-index:5}
+nav button{white-space:nowrap;border:0;border-radius:8px;padding:10px;background:#24536a;color:white;font-weight:bold}
+nav button.active{background:#e2a92e;color:#172d38}main{padding:12px;max-width:1100px;margin:auto}
+section{display:none}section.active{display:block}.card{background:white;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #0000000c}
+h3{color:var(--navy);margin:5px 0 14px}input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;border:1px solid #cbd7dd;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:75px}.btn{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:white;font-weight:bold;margin:3px}
+.btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.gold{background:#d69e27;color:#172d38}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{background:#f0f6f8;padding:12px;border-radius:9px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--blue);margin-top:5px}.item{padding:10px;border-bottom:1px solid #e5ecef;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;background:#e7f1f5;padding:4px 8px;border-radius:6px;font-size:12px}.muted{color:#71838b;font-size:13px}
+.notice{padding:10px;background:#fff5d9;border-radius:8px;margin:8px 0}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th,td{border:1px solid #cbd7dd;padding:7px;text-align:center}th{background:#e7f0f4;color:#123b52}footer{text-align:center;color:#82939a;padding:20px;font-size:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media print{@page{size:A4 landscape;margin:7mm}body{background:white}header,nav,main>section:not(#printArea),footer,.no-print{display:none!important}main{padding:0;max-width:none;margin:0}#printArea{display:block!important}#printArea .print-sheet{display:block!important;page-break-after:always;break-after:page;width:100%}#printArea .print-sheet:last-child{page-break-after:auto;break-after:auto}#printArea h2,#printArea h3{text-align:center}#printArea table{font-size:10px;margin:5px 0}#printArea th,#printArea td{padding:4px}}
+</style>
+</head>
+<body>
+<header><h2>🛡️ أعوان وقاية استعجالات</h2><small>نظام تسيير وتنظيم أعوان الوقاية والأمن</small></header>
+<nav class="no-print">
+<button class="active" onclick="showPage('home',this)">الرئيسية</button><button onclick="showPage('guards',this)">الأعوان</button>
+<button onclick="showPage('morning',this)">الفوج الصباحي</button><button onclick="showPage('posts',this)">المناصب</button>
+<button onclick="showPage('leaders',this)">المسؤولون</button><button onclick="showPage('leaves',this)">العطل والغيابات</button>
+<button onclick="showPage('schedule',this)">الجدول والطباعة</button><button onclick="showPage('records',this)">السجلات</button><button onclick="showPage('settings',this)">الإعدادات</button>
+</nav>
+<main>
+<section id="home" class="active">
+<div class="card"><h3>لوحة القيادة</h3><div class="grid">
+<div class="stat">أعوان الأفواج الأربعة<b id="dashGuards">0</b></div><div class="stat">أعوان الصباح<b id="dashMorning">0 / 15</b></div>
+<div class="stat">المناصب<b id="dashPosts">0</b></div><div class="stat">نظام العمل<b>8/16 — 16/8</b></div></div></div>
+<div class="card"><h3>مناوبات اليوم</h3><div id="todayDuty"></div><p id="todayDate" class="muted" style="text-align:center"></p></div>
+<div class="card"><h3>الفوج الصباحي اليوم</h3><div id="todayMorning"></div></div>
+<div class="card"><h3>رئيس الأمن</h3><div id="chiefBox"></div></div>
+<div class="card"><h3>رئيس أمن الاستعجالات</h3><div id="emergencyChiefBox"></div></div>
+<div class="card"><h3>رؤساء الأفواج</h3><div id="leadersSummary"></div></div>
+<div class="card"><h3>الغيابات الحالية</h3><div id="homeLeaves"></div></div>
+</section>
+<section id="guards">
+<div class="card"><h3>إضافة عون إلى الأفواج الأربعة</h3><label>اسم ولقب العون</label><input id="guardName" placeholder="الاسم واللقب">
+<label>الفوج</label><select id="guardGroup"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+<button class="btn green" onclick="addGuard()">إضافة العون</button></div>
+<div class="card"><h3>قائمة الأعوان</h3><select id="guardFilter" onchange="renderGuards()"><option value="all">كل الأفواج</option><option>A</option><option>B</option><option>C</option><option>D</option></select><div id="guardList"></div></div>
+</section>
+<section id="morning">
+<div class="card"><h3>إضافة عون إلى الفوج الصباحي</h3><div class="notice">الفوج الصباحي مستقل: 15 عوناً، منهم 3 للاستعجالات و12 لبقية المصالح. الدوام من 07:00 إلى 13:00، مع راحة أسبوعية الجمعة أو السبت.</div>
+<label>الاسم واللقب</label><input id="morningName" placeholder="الاسم واللقب"><label>التعيين</label><select id="morningRole" onchange="toggleMorningPost()"><option value="emergency">الاستعجالات</option><option value="other">بقية المصالح</option></select>
+<div id="morningPostWrap" style="display:none"><label>المصلحة / المنصب</label><select id="morningPost"></select></div>
+<label>يوم الراحة الأسبوعية</label><select id="morningRest"><option value="5">الجمعة</option><option value="6">السبت</option></select>
+<button class="btn green" onclick="addMorningGuard()">إضافة العون الصباحي</button></div>
+<div class="card"><h3>قائمة أعوان الصباح</h3><div class="grid"><div class="stat">الإجمالي<b id="morningCount">0 / 15</b></div><div class="stat">الاستعجالات<b id="morningEmergencyCount">0 / 3</b></div><div class="stat">بقية المصالح<b id="morningOtherCount">0 / 12</b></div></div><div id="morningList"></div></div>
+</section>
+<section id="posts"><div class="card"><h3>إضافة منصب</h3><input id="postName" placeholder="اسم المنصب"><button class="btn green" onclick="addPost()">إضافة المنصب</button></div><div class="card"><h3>قائمة المناصب</h3><div id="postList"></div></div></section>
+<section id="leaders">
+<div class="card"><h3>رئيس الأمن</h3><input id="chiefName" placeholder="اسم ولقب رئيس الأمن"><button class="btn green" onclick="saveChief()">حفظ رئيس الأمن</button></div>
+<div class="card"><h3>رئيس أمن الاستعجالات</h3><input id="emergencyChiefName" placeholder="اسم ولقب رئيس أمن الاستعجالات"><button class="btn green" onclick="saveEmergencyChief()">حفظ رئيس أمن الاستعجالات</button></div>
+<div class="card"><h3>رؤساء الأفواج الأربعة</h3><p class="muted">اختر رئيس كل فوج من أعوان الفوج نفسه.</p><div id="leaderFields"></div><button class="btn green" onclick="saveLeaders()">حفظ رؤساء الأفواج</button></div>
+</section>
+<section id="leaves">
+<div class="card"><h3>تسجيل عطلة أو غياب</h3><label>العون الغائب</label><select id="leaveGuard"></select><label>العون المكلف بالاستخلاف</label><select id="leaveSub"></select>
+<label>بداية الغياب</label><input type="date" id="leaveStart"><label>نهاية الغياب</label><input type="date" id="leaveEnd"><label>نوع الغياب</label><select id="leaveType"><option>عطلة سنوية</option><option>عطلة مرضية</option><option>غياب</option><option>رخصة</option></select>
+<button class="btn green" onclick="addLeave()">تسجيل الغياب</button></div><div class="card"><h3>قائمة العطل والغيابات</h3><div id="leaveList"></div></div>
+</section>
+<section id="schedule">
+<div class="card"><h3>الجدول اليومي</h3><label>التاريخ</label><input type="date" id="scheduleDate"><label>الفوج</label><select id="scheduleGroup"><option value="auto">المناوبات الآلية</option><option>A</option><option>B</option><option>C</option><option>D</option></select><button class="btn" onclick="showDaily()">عرض الجدول</button><div id="dailySchedule"></div></div>
+<div class="card"><h3>الطباعة الشهرية</h3><label>الشهر</label><select id="printMonth"></select><label>السنة</label><input type="number" id="printYear" min="2020" max="2100"><button class="btn green" onclick="printMonthly()">طباعة الجدول الشهري</button><button class="btn gold" onclick="printFiveDaySheets()">طباعة التوزيع كل 5 أيام</button></div>
+</section>
+<section id="records"><div class="card"><h3>سجل الحضور والملاحظات وتسليم المهام</h3><label>التاريخ</label><input type="date" id="recordDate"><label>الفوج</label><select id="recordGroup"><option>A</option><option>B</option><option>C</option><option>D</option></select><label>نوع السجل</label><select id="recordType"><option>حضور</option><option>تأخر</option><option>حادث</option><option>ملاحظة</option><option>تسليم المهام</option><option>استلام المهام</option></select><label>التفاصيل</label><textarea id="recordNote" placeholder="اكتب التفاصيل"></textarea><button class="btn green" onclick="addRecord()">حفظ السجل</button></div><div class="card"><h3>السجلات المسجلة</h3><div id="recordList"></div></div></section>
+<section id="settings">
+<div class="card"><h3>إعدادات الدورة المرجعية</h3><label>تاريخ بداية الدورة المرجعية</label><input type="date" id="baseDate"><label>الفوج الذي يبدأ مناوبة النهار في ذلك التاريخ</label><select id="firstGroup"><option>A</option><option>B</option><option>C</option><option>D</option></select><button class="btn green" onclick="saveSettings()">حفظ إعدادات الدورة</button>
+<div class="notice">الدورة تتكرر كل 4 أيام: اليوم الأول A نهاراً وD ليلاً؛ الثاني B نهاراً وA ليلاً؛ الثالث C نهاراً وB ليلاً؛ الرابع D نهاراً وC ليلاً. كل فوج يرتاح 24 ساعة بين مناوبة النهار والليل، ثم 48 ساعة بعد مناوبة الليل.</div></div>
+<div class="card"><h3>النسخ الاحتياطي</h3><button class="btn" onclick="exportData()">إنشاء نسخة احتياطية</button><textarea id="backupText" placeholder="ستظهر النسخة الاحتياطية هنا"></textarea><button class="btn green" onclick="copyBackup()">نسخ البيانات</button><h4>استرجاع نسخة احتياطية</h4><textarea id="importText" placeholder="الصق النسخة الاحتياطية هنا"></textarea><button class="btn gold" onclick="importData()">استرجاع البيانات</button></div>
+<div class="card"><h3>إعادة ضبط البرنامج</h3><button class="btn red" onclick="resetData()">حذف جميع البيانات</button></div>
+</section>
+<section id="printArea"></section>
+</main><footer>أعوان وقاية استعجالات — نظام تسيير أعوان الوقاية</footer>
+<script>
+"use strict";
+const KEY="mg_data",GROUPS=["A","B","C","D"];
+const DEFAULT_POSTS=["البوابة الرئيسية 1","البوابة الرئيسية 2","الاستعجالات 1","الاستعجالات 2","الممر","السكانار","الأمومة","أمراض القلب","الطب الداخلي","ابن سينا"];
+function dateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function todayISO(){return dateISO(new Date())}function parseDate(s){let a=String(s||"").split("-").map(Number);return new Date(a[0],a[1]-1,a[2],12)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function defaultData(){return {guards:[],morningGuards:[],posts:[...DEFAULT_POSTS],leaves:[],records:[],chief:"",emergencyChief:"",leaders:{A:"",B:"",C:"",D:""},baseDate:todayISO(),firstGroup:"A"}}
+function normalizeGuard(x,i){if(typeof x==="string")return {id:"g"+Date.now()+i,name:x,group:"A"};return {id:x.id||"g"+Date.now()+i,name:x.name||x.fullName||x.nom||"",group:GROUPS.includes(x.group)?x.group:"A"}}
+function normalizeMorning(x,i){return {id:x.id||"m"+Date.now()+i,name:x.name||"",role:x.role==="emergency"?"emergency":"other",post:x.role==="emergency"?"الاستعجالات":(x.post||DEFAULT_POSTS[0]),restDay:String(x.restDay??"5")}}
+function migrateOldGroups(guards){let old=guards.map(normalizeGuard);let e=old.filter(g=>g.group==="E"),keep=old.filter(g=>g.group!=="E");e.forEach(g=>{let counts=GROUPS.map(k=>keep.filter(x=>x.group===k).length),min=Math.min(...counts),target=GROUPS[counts.indexOf(min)];g.group=target;keep.push(g)});return keep}
+function loadData(){let d=defaultData();try{let raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&typeof raw==="object"){d={...d,...raw};d.guards=migrateOldGroups(Array.isArray(raw.guards)?raw.guards:[]);d.morningGuards=Array.isArray(raw.morningGuards)?raw.morningGuards.map(normalizeMorning):[];d.posts=Array.isArray(raw.posts)?raw.posts.map(p=>typeof p==="string"?p:(p.name||p.title||"")).filter(Boolean):[...DEFAULT_POSTS];d.leaves=Array.isArray(raw.leaves)?raw.leaves:[];d.records=Array.isArray(raw.records)?raw.records:[];d.leaders={...defaultData().leaders,...(raw.leaders||{})};GROUPS.forEach(g=>{if(!getGuardSafe(d,d.leaders[g]))d.leaders[g]=""});d.chief=raw.chief||raw.chiefName||"";d.emergencyChief=raw.emergencyChief||"";d.baseDate=raw.baseDate||todayISO();d.firstGroup=GROUPS.includes(raw.firstGroup)?raw.firstGroup:"A"}}catch(e){console.log(e)}return d}
+function getGuardSafe(d,id){return d.guards.find(x=>x.id===id)}
+let data=loadData();function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert("تعذر حفظ البيانات.")}}
+function groupName(g){return "الفوج "+g}function getGuard(id){return data.guards.find(x=>x.id===id)}function guardsOf(g){return data.guards.filter(x=>x.group===g)}
+function dayDiff(date){return Math.round((parseDate(date)-parseDate(data.baseDate))/86400000)}function mod(n,m){return ((n%m)+m)%m}
+function slotsForDate(date){let n=mod(dayDiff(date),4),start=GROUPS.indexOf(data.firstGroup),day=GROUPS[mod(start+n,4)],night=GROUPS[mod(start+n-1,4)];return [{group:day,shift:"مناوبة النهار",time:"08:00 إلى 16:00"},{group:night,shift:"مناوبة الليل",time:"16:00 إلى 08:00 من اليوم التالي"}]}
+function getLeave(id,date){return data.leaves.find(l=>l.guardId===id&&l.start<=date&&l.end>=date)}
+function assignments(g,date){let slot=slotsForDate(date).find(x=>x.group===g);if(!slot)return [];let guards=guardsOf(g).slice();if(!guards.length)return [];let cycle=Math.floor(dayDiff(date)/4),rotation=mod(cycle+(slot.shift==="مناوبة الليل"?1:0),guards.length);guards=guards.slice(rotation).concat(guards.slice(0,rotation));let used=new Set(),subs={};guards.forEach(guard=>{let l=getLeave(guard.id,date);if(l&&l.subId){let sub=getGuard(l.subId);if(sub&&sub.group===g&&!used.has(sub.id)&&sub.id!==guard.id){subs[guard.id]=sub;used.add(sub.id)}}});let result=[];guards.forEach((guard,i)=>{if(used.has(guard.id))return;let l=getLeave(guard.id,date),post=data.posts[i%Math.max(1,data.posts.length)]||"منصب غير محدد";if(l){let sub=subs[guard.id];result.push({post,guard:sub?sub.name:"شاغر",absent:guard.name,note:sub?"استخلاف":"غياب"})}else result.push({post,guard:guard.name,absent:"",note:""})});return result}
+function activeMorning(date){let weekday=parseDate(date).getDay();return data.morningGuards.filter(g=>String(g.restDay)!==String(weekday))}
+function showPage(id,btn){document.querySelectorAll("main>section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");refresh()}
+function addGuard(){let name=guardName.value.trim(),group=guardGroup.value;if(!name)return alert("أدخل اسم العون");if(data.guards.some(g=>g.name.toLowerCase()===name.toLowerCase()))return alert("هذا الاسم مسجل مسبقاً");data.guards.push({id:"g"+Date.now(),name,group});guardName.value="";save();refresh()}
+function deleteGuard(id){if(!confirm("هل تريد حذف هذا العون؟"))return;data.guards=data.guards.filter(g=>g.id!==id);GROUPS.forEach(g=>{if(data.leaders[g]===id)data.leaders[g]=""});data.leaves=data.leaves.filter(l=>l.guardId!==id&&l.subId!==id);save();refresh()}
+function renderGuards(){let f=guardFilter.value,list=data.guards.filter(g=>f==="all"||g.group===f);guardList.innerHTML=list.length?list.map(g=>`<div class="item"><span><b>${esc(g.name)}</b> <span class="tag">${groupName(g.group)}</span></span><button class="btn red" onclick="deleteGuard('${g.id}')">حذف</button></div>`).join(""):"لا يوجد أعوان مسجلون."}
+function addPost(){let name=postName.value.trim();if(!name)return alert("أدخل اسم المنصب");if(data.posts.includes(name))return alert("المنصب موجود");data.posts.push(name);postName.value="";save();refresh()}
+function editPost(i){let n=prompt("تعديل اسم المنصب",data.posts[i]);if(n&&n.trim()){data.posts[i]=n.trim();save();refresh()}}
+function deletePost(i){if(confirm("حذف هذا المنصب؟")){data.posts.splice(i,1);save();refresh()}}
+function renderPosts(){postList.innerHTML=data.posts.map((p,i)=>`<div class="item"><b>${esc(p)}</b><span><button class="btn" onclick="editPost(${i})">تعديل</button><button class="btn red" onclick="deletePost(${i})">حذف</button></span></div>`).join("")||"لا توجد مناصب."}
+function toggleMorningPost(){morningPostWrap.style.display=morningRole.value==="other"?"block":"none"}
+function addMorningGuard(){let name=morningName.value.trim(),role=morningRole.value,post=role==="emergency"?"الاستعجالات":morningPost.value,restDay=morningRest.value;if(!name)return alert("أدخل اسم العون");if(data.morningGuards.length>=15)return alert("اكتمل العدد 15");if(data.morningGuards.some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert("الاسم مسجل");if(role==="emergency"&&data.morningGuards.filter(x=>x.role==="emergency").length>=3)return alert("الحد الأقصى 3 للاستعجالات");if(role==="other"&&data.morningGuards.filter(x=>x.role==="other").length>=12)return alert("الحد الأقصى 12 لبقية المصالح");data.morningGuards.push({id:"m"+Date.now(),name,role,post,restDay});morningName.value="";save();refresh()}
+function deleteMorningGuard(id){if(confirm("حذف هذا العون الصباحي؟")){data.morningGuards=data.morningGuards.filter(x=>x.id!==id);save();refresh()}}
+function renderMorning(){let em=data.morningGuards.filter(x=>x.role==="emergency").length,ot=data.morningGuards.filter(x=>x.role==="other").length;morningCount.textContent=data.morningGuards.length+" / 15";morningEmergencyCount.textContent=em+" / 3";morningOtherCount.textContent=ot+" / 12";morningList.innerHTML=data.morningGuards.map(g=>`<div class="item"><div><b>${esc(g.name)}</b><br><span class="tag">${g.role==="emergency"?"الاستعجالات":"بقية المصالح: "+esc(g.post)}</span> <span class="tag">راحة ${g.restDay==="5"?"الجمعة":"السبت"}</span></div><button class="btn red" onclick="deleteMorningGuard('${g.id}')">حذف</button></div>`).join("")||"لم تتم إضافة أعوان صباحيين."}
+function fillMorningPosts(){morningPost.innerHTML=data.posts.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+function saveChief(){data.chief=chiefName.value.trim();save();refresh();alert("تم حفظ رئيس الأمن")}
+function saveEmergencyChief(){data.emergencyChief=emergencyChiefName.value.trim();save();refresh();alert("تم حفظ رئيس أمن الاستعجالات")}
+function renderLeaders(){leaderFields.innerHTML=GROUPS.map(g=>`<div class="card"><label>رئيس ${groupName(g)}</label><select id="leader_${g}"><option value="">-- اختر العون --</option>${guardsOf(g).map(x=>`<option value="${x.id}" ${data.leaders[g]===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>`).join("")}
+function saveLeaders(){GROUPS.forEach(g=>data.leaders[g]=document.getElementById("leader_"+g)?.value||"");save();refresh();alert("تم حفظ رؤساء الأفواج")}
+function fillGuardSelects(){let options=data.guards.map(g=>`<option value="${g.id}">${esc(g.name)} — ${groupName(g.group)}</option>`).join("");["leaveGuard","leaveSub"].forEach(id=>{let el=document.getElementById(id),old=el.value;el.innerHTML='<option value="">-- اختر العون --</option>'+options;if(getGuard(old))el.value=old})}
+function addLeave(){let guardId=leaveGuard.value,subId=leaveSub.value,start=leaveStart.value,end=leaveEnd.value,type=leaveType.value;if(!guardId||!start||!end)return alert("أكمل بيانات الغياب");if(end<start)return alert("تاريخ النهاية قبل البداية");if(guardId===subId)return alert("لا يمكن أن يعوض العون نفسه");let g=getGuard(guardId),sub=getGuard(subId);if(sub&&g.group!==sub.group)return alert("يجب أن يكون الاستخلاف من نفس الفوج");if(data.leaves.some(l=>l.guardId===guardId&&!(end<l.start||start>l.end)))return alert("للعون غياب مسجل في هذه الفترة");data.leaves.push({id:"l"+Date.now(),guardId,subId,start,end,type});save();refresh();alert("تم تسجيل الغياب")}
+function deleteLeave(id){if(confirm("حذف هذا التسجيل؟")){data.leaves=data.leaves.filter(l=>l.id!==id);save();refresh()}}
+function renderLeaves(){leaveList.innerHTML=data.leaves.map(l=>`<div class="item"><div><b>${esc(getGuard(l.guardId)?.name||"عون محذوف")}</b><br><span class="muted">${esc(l.type)} | ${l.start} إلى ${l.end}<br>الاستخلاف: ${esc(getGuard(l.subId)?.name||"غير محدد")}</span></div><button class="btn red" onclick="deleteLeave('${l.id}')">حذف</button></div>`).join("")||"لا توجد عطل مسجلة."}
+function makeTable(rows){return `<div class="tablewrap"><table><thead><tr><th>المنصب</th><th>العون المكلف</th><th>العون الغائب</th><th>ملاحظة</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.post)}</td><td>${esc(r.guard)}</td><td>${esc(r.absent)}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>`}
+function shiftBlock(g,date,shift,time){let leader=getGuard(data.leaders[g]);return `<h4>${groupName(g)} — ${shift} (${time})</h4><p>رئيس الفوج: <b>${esc(leader?.name||"غير معين")}</b></p>${makeTable(assignments(g,date))}`}
+function morningBlock(date){let list=activeMorning(date);return `<h4>الفوج الصباحي — 07:00 إلى 13:00</h4><p class="muted">عدد الحاضرين: ${list.length}</p><table><thead><tr><th>العون</th><th>المصلحة</th><th>الحالة</th></tr></thead><tbody>${list.map(g=>`<tr><td>${esc(g.name)}</td><td>${g.role==="emergency"?"الاستعجالات":esc(g.post)}</td><td>حاضر</td></tr>`).join("")}${data.morningGuards.filter(g=>!list.includes(g)).map(g=>`<tr><td>${esc(g.name)}</td><td>${g.role==="emergency"?"الاستعجالات":esc(g.post)}</td><td>راحة أسبوعية</td></tr>`).join("")}</tbody></table>`}
+function showDaily(){let date=scheduleDate.value||todayISO(),choice=scheduleGroup.value,active=slotsForDate(date),html=`<h3>جدول يوم ${date}</h3>`;active.forEach(s=>{if(choice==="auto"||choice===s.group)html+=shiftBlock(s.group,date,s.shift,s.time)});if(choice!=="auto"&&!active.some(s=>s.group===choice))html+=`<div class="notice">${groupName(choice)} في راحة في هذا اليوم.</div>`;html+=morningBlock(date);dailySchedule.innerHTML=html}
+function saveSettings(){let base=baseDate.value;if(!base)return alert("حدد تاريخ بداية الدورة");data.baseDate=base;data.firstGroup=firstGroup.value;save();refresh();alert("تم حفظ إعدادات الدورة")}
+function printMonthly(){let month=+printMonth.value,year=+printYear.value;if(!month||!year)return alert("حدد الشهر والسنة");let days=new Date(year,month,0).getDate(),names=["","جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],rows="";GROUPS.forEach(g=>{let dates=[],count=0;for(let d=1;d<=days;d++){let date=year+"-"+String(month).padStart(2,"0")+"-"+String(d).padStart(2,"0"),slots=slotsForDate(date).filter(s=>s.group===g);if(slots.length){count+=slots.length;dates.push(d+"/"+month+" ("+slots.map(s=>s.shift==="مناوبة النهار"?"نهار":"ليل").join("+")+")")}}let leader=getGuard(data.leaders[g]);rows+=`<tr><td>${groupName(g)}</td><td>${esc(leader?.name||"غير معين")}</td><td>${dates.join(" | ")}</td><td>${count}</td></tr>`});printArea.innerHTML=`<div class="print-sheet"><h2>المؤسسة الاستشفائية — مصلحة الأمن والوقاية</h2><h3>جدول المناوبة الشهري للأفواج الأربعة</h3><h3>${names[month]} ${year}</h3><table><thead><tr><th>الفوج</th><th>رئيس الفوج</th><th>تواريخ المناوبات</th><th>عدد المناوبات</th></tr></thead><tbody>${rows}</tbody></table><p>رئيس الأمن: ${esc(data.chief||"غير معين")}</p><p>رئيس أمن الاستعجالات: ${esc(data.emergencyChief||"غير معين")}</p><p>إمضاء رئيس الأمن: ........................................</p></div>`;startPrinting()}
+function printFiveDaySheets(){
+ let month=+printMonth.value,year=+printYear.value;
+ if(!month||!year)return alert("حدد الشهر والسنة");
+ let days=new Date(year,month,0).getDate(),names=["","جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],sheets="";
+ for(let start=1;start<=days;start+=5){
+  let end=Math.min(start+4,days),rows="";
+  for(let d=start;d<=end;d++){
+   let date=year+"-"+String(month).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+   slotsForDate(date).forEach(slot=>{
+    let leader=getGuard(data.leaders[slot.group]),list=assignments(slot.group,date);
+    if(!list.length) rows+=`<tr><td>${d}/${month}</td><td>${groupName(slot.group)}</td><td>${slot.time}</td><td>${esc(leader?.name||"غير معين")}</td><td colspan="4">لا يوجد أعوان مسجلون</td></tr>`;
+    else list.forEach((r,i)=>{rows+=`<tr><td>${i===0?d+"/"+month:""}</td><td>${i===0?groupName(slot.group):""}</td><td>${i===0?slot.time:""}</td><td>${i===0?esc(leader?.name||"غير معين"):""}</td><td>${esc(r.post)}</td><td>${esc(r.guard)}</td><td>${esc(r.absent)}</td><td>${esc(r.note)}</td></tr>`;});
+   });
+   let mg=activeMorning(date);
+   rows+=`<tr><td>${d}/${month}</td><td>الفوج الصباحي</td><td>07:00-13:00</td><td>---</td><td colspan="4">${mg.map(x=>esc(x.name)+" ("+(x.role==="emergency"?"الاستعجالات":esc(x.post))+")").join("، ")||"لا يوجد حاضرون"}</td></tr>`;
+  }
+  sheets+=`<div class="print-sheet"><h2>المؤسسة الاستشفائية — مصلحة الأمن والوقاية</h2><h3>توزيع الأعوان على المناصب — ${names[month]} ${year}</h3><p style="text-align:center">الفترة: ${start}/${month}/${year} إلى ${end}/${month}/${year}</p><table><thead><tr><th>التاريخ</th><th>الفوج</th><th>المناوبة</th><th>رئيس الفوج</th><th>المنصب</th><th>العون المكلف</th><th>العون الغائب</th><th>ملاحظة</th></tr></thead><tbody>${rows}</tbody></table><p>رئيس الأمن: ${esc(data.chief||"غير معين")} — رئيس أمن الاستعجالات: ${esc(data.emergencyChief||"غير معين")}</p></div>`;
+ }
+ printArea.innerHTML=sheets;startPrinting();
+}
+function startPrinting(){setTimeout(()=>{if(window.AndroidPrint&&typeof window.AndroidPrint.print==="function")window.AndroidPrint.print();else window.print()},300)}
+function addRecord(){let date=recordDate.value||todayISO(),group=recordGroup.value,type=recordType.value,note=recordNote.value.trim();if(!note)return alert("اكتب تفاصيل السجل");data.records.unshift({id:"r"+Date.now(),date,group,type,note});recordNote.value="";save();refresh();alert("تم حفظ السجل")}
+function deleteRecord(id){if(confirm("حذف السجل؟")){data.records=data.records.filter(r=>r.id!==id);save();refresh()}}
+function renderRecords(){recordList.innerHTML=data.records.map(r=>`<div class="item"><div><b>${esc(r.type)} — ${groupName(r.group)}</b><br><span class="muted">${esc(r.date)}</span><p>${esc(r.note)}</p></div><button class="btn red" onclick="deleteRecord('${r.id}')">حذف</button></div>`).join("")||"لا توجد سجلات."}
+function exportData(){backupText.value=JSON.stringify(data,null,2)}
+async function copyBackup(){let t=backupText.value;if(!t)return alert("أنشئ النسخة الاحتياطية أولاً");try{await navigator.clipboard.writeText(t);alert("تم نسخ البيانات")}catch(e){backupText.select();alert("حدد النص وانسخه يدوياً")}}
+function importData(){let t=importText.value.trim();if(!t)return alert("الصق النسخة الاحتياطية");try{let x=JSON.parse(t);if(!x||!Array.isArray(x.guards)||!Array.isArray(x.posts))throw Error();if(!confirm("سيتم استبدال البيانات الحالية. هل تريد المتابعة؟"))return;data={...defaultData(),...x};data.guards=migrateOldGroups(data.guards);data.morningGuards=Array.isArray(data.morningGuards)?data.morningGuards.map(normalizeMorning):[];data.leaders={...defaultData().leaders,...(data.leaders||{})};GROUPS.forEach(g=>{if(!getGuard(data.leaders[g]))data.leaders[g]=""});save();refresh();alert("تم استرجاع البيانات وتحويل أي فوج E إلى الأفواج الأربعة")}catch(e){alert("النسخة الاحتياطية غير صحيحة")}}
+function resetData(){if(!confirm("تحذير: حذف جميع بيانات البرنامج نهائياً. هل أنت متأكد؟"))return;if(!confirm("تأكيد أخير: حذف كل البيانات؟"))return;data=defaultData();save();refresh();alert("تمت إعادة ضبط البرنامج")}
+function refresh(){dashGuards.textContent=data.guards.length;dashMorning.textContent=data.morningGuards.length+" / 15";dashPosts.textContent=data.posts.length;let today=todayISO(),slots=slotsForDate(today);todayDate.textContent=today;todayDuty.innerHTML=slots.map(s=>`<div class="item"><b>${groupName(s.group)}</b><span class="tag">${s.shift} — ${s.time}</span></div>`).join("");todayMorning.innerHTML=activeMorning(today).map(g=>`<div class="item"><b>${esc(g.name)}</b><span>${g.role==="emergency"?"الاستعجالات":esc(g.post)}</span></div>`).join("")||"لا يوجد أعوان صباحيون حاضرون.";chiefBox.textContent=data.chief||"لم يتم تعيين رئيس الأمن";emergencyChiefBox.textContent=data.emergencyChief||"لم يتم تعيين رئيس أمن الاستعجالات";leadersSummary.innerHTML=GROUPS.map(g=>`<div class="item">${groupName(g)} <b>${esc(getGuard(data.leaders[g])?.name||"غير معين")}</b></div>`).join("");homeLeaves.innerHTML=data.leaves.filter(l=>l.start<=today&&l.end>=today).map(l=>`<p>${esc(getGuard(l.guardId)?.name||"عون")} — ${esc(l.type)}</p>`).join("")||"لا توجد غيابات اليوم.";renderGuards();renderPosts();renderLeaders();fillGuardSelects();renderLeaves();renderRecords();renderMorning();fillMorningPosts();chiefName.value=data.chief||"";emergencyChiefName.value=data.emergencyChief||"";baseDate.value=data.baseDate;firstGroup.value=data.firstGroup}
+function init(){let now=new Date();scheduleDate.value=todayISO();recordDate.value=todayISO();printYear.value=now.getFullYear();let names=["جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];printMonth.innerHTML=names.map((n,i)=>`<option value="${i+1}" ${i===now.getMonth()?"selected":""}>${n}</option>`).join("");save();refresh()}
+init();
+</script>
+</body></html>
