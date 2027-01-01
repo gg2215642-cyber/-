@@ -1,154 +1,231 @@
-package dz.chu.constantine.moumougardien
 
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import android.print.PrintAttributes
-import android.print.PrintManager
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import org.json.JSONObject
+package dz.mila.prevention;
 
-class MainActivity : Activity() {
+import android.app.Activity;
+import android.os.Bundle;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.print.PrintManager;
+import android.print.PrintDocumentAdapter;
+import android.webkit.WebView;
+import android.webkit.WebSettings;
+import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.widget.Toast;
 
-    lateinit var web: WebView
-    private var backupJson: String? = null
+import java.io.OutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 
-    companion object {
-        private const val REQUEST_SAVE_BACKUP = 1001
-        private const val REQUEST_OPEN_BACKUP = 1002
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+
+    private WebView webView;
+    private String backupToSave = "";
+
+    private static final int REQUEST_SAVE = 1001;
+    private static final int REQUEST_OPEN = 1002;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        webView = new WebView(this);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+
+        webView.addJavascriptInterface(new PrintBridge(), "AndroidPrint");
+        webView.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
+
+        webView.setWebViewClient(new WebViewClient());
+
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        web = WebView(this)
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.allowFileAccess = true
-        web.settings.allowContentAccess = true
-
-        web.addJavascriptInterface(PrintBridge(this), "AndroidPrint")
-        web.addJavascriptInterface(BackupBridge(this), "AndroidBackup")
-
-        web.webViewClient = WebViewClient()
-        web.webChromeClient = WebChromeClient()
-
-        setContentView(web)
-        web.loadUrl("file:///android_asset/index.html")
-    }
-
-    class BackupBridge(private val activity: MainActivity) {
-
+    private class PrintBridge {
         @JavascriptInterface
-        fun saveBackup(json: String) {
-            activity.runOnUiThread {
-                activity.backupJson = json
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, "Moumou_Gardien_Backup.json")
-                }
-                activity.startActivityForResult(intent, REQUEST_SAVE_BACKUP)
-            }
-        }
+        public void print() {
+            runOnUiThread(() -> {
+                PrintManager manager =
+                    (PrintManager) getSystemService(Context.PRINT_SERVICE);
 
-        @JavascriptInterface
-        fun chooseBackup() {
-            activity.runOnUiThread {
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                }
-                activity.startActivityForResult(intent, REQUEST_OPEN_BACKUP)
-            }
+                PrintDocumentAdapter adapter =
+                    webView.createPrintDocumentAdapter("مناوبة أعوان الوقاية");
+
+                manager.print("طباعة جدول المناوبة", adapter, null);
+            });
         }
     }
 
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        result: Intent?
+    private class BackupBridge {
+
+        @JavascriptInterface
+        public void saveBackup(String json) {
+            runOnUiThread(() -> {
+                backupToSave = json;
+
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(
+                    Intent.EXTRA_TITLE,
+                    "نسخة_احتياطية_أعوان_الوقاية.json"
+                );
+
+                startActivityForResult(intent, REQUEST_SAVE);
+            });
+        }
+
+        @JavascriptInterface
+        public void chooseBackup() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                startActivityForResult(intent, REQUEST_OPEN);
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(
+        int requestCode,
+        int resultCode,
+        Intent resultData
     ) {
-        super.onActivityResult(requestCode, resultCode, result)
+        super.onActivityResult(requestCode, resultCode, resultData);
 
-        if (resultCode != Activity.RESULT_OK || result?.data == null) return
-        val uri: Uri = result.data!!
+        if (resultCode != RESULT_OK || resultData == null) return;
 
-        when (requestCode) {
-            REQUEST_SAVE_BACKUP -> {
-                try {
-                    val json = backupJson ?: throw Exception("لا توجد بيانات")
-                    contentResolver.openOutputStream(uri)?.use { output ->
-                        output.write(json.toByteArray(Charsets.UTF_8))
-                        output.flush()
-                    } ?: throw Exception("تعذر فتح الملف")
+        Uri uri = resultData.getData();
+        if (uri == null) return;
 
-                    web.evaluateJavascript(
-                        "if(window.onAndroidBackupSaved) window.onAndroidBackupSaved(true);",
-                        null
-                    )
-                } catch (e: Exception) {
-                    web.evaluateJavascript(
-                        "if(window.onAndroidBackupSaved) window.onAndroidBackupSaved(false);",
-                        null
-                    )
+        try {
+
+            if (requestCode == REQUEST_SAVE) {
+
+                try (OutputStream output =
+                    getContentResolver().openOutputStream(uri)) {
+
+                    if (output == null)
+                        throw new Exception("تعذر فتح ملف الحفظ");
+
+                    output.write(
+                        backupToSave.getBytes(StandardCharsets.UTF_8)
+                    );
+                    output.flush();
                 }
+
+                Toast.makeText(this,
+                    "تم حفظ النسخة الاحتياطية بنجاح",
+                    Toast.LENGTH_LONG).show();
             }
 
-            REQUEST_OPEN_BACKUP -> {
-                try {
-                    val content = contentResolver.openInputStream(uri)
-                        ?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
-                        ?: throw Exception("تعذر قراءة الملف")
+            else if (requestCode == REQUEST_OPEN) {
 
-                    val cleanJson = content.removePrefix("\uFEFF")
-                    JSONObject(cleanJson)
-                    val jsValue = JSONObject.quote(cleanJson)
+                String json;
 
-                    web.evaluateJavascript(
-                        "if(window.importBackupFromAndroid) " +
-                            "window.importBackupFromAndroid($jsValue);",
-                        null
-                    )
-                } catch (e: Exception) {
-                    web.evaluateJavascript(
-                        "if(window.onAndroidBackupError) window.onAndroidBackupError();",
-                        null
-                    )
+                try (InputStream input =
+                    getContentResolver().openInputStream(uri);
+                     ByteArrayOutputStream buffer =
+                    new ByteArrayOutputStream()) {
+
+                    if (input == null)
+                        throw new Exception("تعذر قراءة الملف");
+
+                    byte[] bytes = new byte[8192];
+                    int length;
+
+                    while ((length = input.read(bytes)) != -1) {
+                        buffer.write(bytes, 0, length);
+                    }
+
+                    json = buffer.toString("UTF-8");
                 }
+
+                if (json.startsWith("\uFEFF")) {
+                    json = json.substring(1);
+                }
+
+                JSONObject object = new JSONObject(json);
+
+                if (!object.has("teams") ||
+                    !object.has("guards") ||
+                    !object.has("posts")) {
+                    throw new Exception("الملف ليس نسخة احتياطية صالحة");
+                }
+
+                final String backupJson = json;
+
+                webView.post(() -> {
+
+                    String js =
+                        "(function(){" +
+                        "try{" +
+                        "if(typeof window.importBackupFromAndroid!=='function')" +
+                        "return 'FUNCTION_MISSING';" +
+                        "var r=window.importBackupFromAndroid(" +
+                        JSONObject.quote(backupJson) +
+                        ");" +
+                        "return r===true?'SUCCESS':'FAILED';" +
+                        "}catch(e){" +
+                        "return 'ERROR:'+String(e);" +
+                        "}" +
+                        "})()";
+
+                    webView.evaluateJavascript(js, result -> {
+
+                        if (result != null &&
+                            result.contains("SUCCESS")) {
+
+                            Toast.makeText(this,
+                                "تمت عملية الاسترجاع بنجاح",
+                                Toast.LENGTH_LONG).show();
+
+                        } else {
+
+                            String message =
+                                "لم تتم عملية الاسترجاع";
+
+                            if (result != null &&
+                                result.contains("FUNCTION_MISSING")) {
+                                message =
+                                    "دالة الاسترجاع غير موجودة";
+                            }
+
+                            Toast.makeText(this,
+                                message,
+                                Toast.LENGTH_LONG).show();
+                        }
+                    });
+                });
             }
+
+        } catch (Exception e) {
+
+            Toast.makeText(this,
+                "خطأ في النسخة الاحتياطية: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
         }
     }
 
-    class PrintBridge(private val activity: MainActivity) {
-
-        @JavascriptInterface
-        fun print() {
-            activity.runOnUiThread {
-                val printManager = activity.getSystemService(
-                    Context.PRINT_SERVICE
-                ) as PrintManager
-
-                val adapter = activity.web.createPrintDocumentAdapter(
-                    "Moumou Gardien"
-                )
-
-                printManager.print(
-                    "Moumou Gardien",
-                    adapter,
-                    PrintAttributes.Builder()
-                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                        .build()
-                )
-            }
-        }
+    @Override
+    public void onBackPressed() {
+        webView.evaluateJavascript(
+            "if(typeof goHome==='function'){goHome();}" +
+            "else if(typeof show==='function'){show('home');}" +
+            "else {history.back();}",
+            null
+        );
     }
 }
